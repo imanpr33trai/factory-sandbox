@@ -45,6 +45,22 @@ Then add repository secrets and edit the placeholders:
 | Variable `FACTORY_ENABLED` | Set to `false` to pause every agent instantly. |
 | Variable `FACTORY_AUTOMERGE_TIERS` | `low` at first. Widen to `low,medium` only after the data justifies it. |
 
+## Using NVIDIA NIM (free) instead of Anthropic or OpenAI
+
+Use the **OpenCode** engine: it talks to NVIDIA's OpenAI-compatible endpoint (`https://integrate.api.nvidia.com/v1`) through the `nvidia` provider already defined in `opencode.json`. The key is read from the `NVIDIA_API_KEY` environment variable and never stored in a file.
+
+```bash
+export NVIDIA_API_KEY=nvapi-...                     # key from build.nvidia.com
+.factory/bin/nim-check.sh                           # key works? can the model call tools?
+npm install -g opencode-ai && opencode models nvidia
+.factory/bin/init.sh opencode nvidia/nvidia/llama-3.3-nemotron-super-49b-v1
+gh secret set NVIDIA_API_KEY
+gh secret set FACTORY_TOKEN
+```
+Model strings are `provider/model-id`, so NVIDIA ids that contain a slash look like `nvidia/nvidia/llama-3.3-nemotron-super-49b-v1`. Change the model any time with `gh variable set FACTORY_MODEL --body <string>`.
+
+Expect more friction than with frontier models: the free tier is rate limited (community docs report about 40 requests per minute, so verify on build.nvidia.com), and tool-calling quality varies by model. Run `nim-check.sh <model-id>` before adopting any model, keep specs small, keep `FACTORY_AUTOMERGE_TIERS=low`, and treat `needs-human` as normal at first.
+
 ## Using it locally
 
 ```bash
