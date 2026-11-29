@@ -1,0 +1,27 @@
+name: Spec (for the factory)
+description: Describe an outcome. The planner breaks it into buildable issues once labeled factory:spec.
+labels: ["source:spec"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and outcome
+      description: "What should be true when this is done?"
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: "Checklist, one observable behavior per line"
+    validations:
+      required: true
+  - type: textarea
+    id: out
+    attributes:
+      label: Out of scope
+  - type: textarea
+    id: taste
+    attributes:
+      label: Design and taste notes
+      description: "Links, screenshots, constraints"

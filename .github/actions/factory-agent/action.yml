@@ -1,0 +1,35 @@
+name: factory-agent
+description: Install the selected agent CLI and run one factory agent
+inputs:
+  agent:
+    description: Agent prompt name from .factory/agents
+    required: true
+  args:
+    description: Arguments passed to the agent
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - name: Install agent CLI
+      shell: bash
+      run: |
+        case "${FACTORY_AGENT:-claude}" in
+          claude)   npm install -g @anthropic-ai/claude-code ;;
+          codex)    npm install -g @openai/codex ;;
+          opencode) npm install -g opencode-ai ;;
+          *) echo "unknown FACTORY_AGENT"; exit 1 ;;
+        esac
+    - name: Run agent
+      shell: bash
+      env:
+        AGENT_NAME: ${{ inputs.agent }}
+        AGENT_ARGS: ${{ inputs.args }}
+        FACTORY_CODEX_SANDBOX: danger-full-access
+      run: |
+        chmod +x .factory/bin/*.sh
+        # shellcheck disable=SC2086
+        .factory/bin/run-agent.sh "$AGENT_NAME" $AGENT_ARGS

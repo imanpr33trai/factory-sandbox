@@ -1,0 +1,53 @@
+name: factory-ship
+# PR shepherd: fixes comments and CI, then merges through merge-pr.sh (risk-tier policy).
+on:
+  pull_request:
+    types: [labeled]
+  workflow_run:
+    workflows: ["CI"]   # rename to your CI workflow's name
+    types: [completed]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number (empty = sweep all factory PRs)
+        required: false
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  checks: read
+  actions: read
+concurrency:
+  group: factory-ship
+  cancel-in-progress: false
+env:
+  GH_TOKEN: ${{ secrets.FACTORY_TOKEN || github.token }}
+  FACTORY_AGENT: ${{ vars.FACTORY_AGENT || 'claude' }}
+  FACTORY_ENABLED: ${{ vars.FACTORY_ENABLED || 'true' }}
+  FACTORY_AUTOMERGE_TIERS: ${{ vars.FACTORY_AUTOMERGE_TIERS || 'low' }}
+  ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+  OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+jobs:
+  ship:
+    if: >-
+      vars.FACTORY_ENABLED != 'false' && (github.event_name != 'pull_request' ||
+      (startsWith(github.head_ref, 'factory/') &&
+      contains(fromJSON('["review:approved","review:changes-requested","human:approved"]'), github.event.label.name)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.FACTORY_TOKEN || github.token }}
+      - name: Configure git
+        run: |
+          git config user.name "factory-bot"
+          git config user.email "factory-bot@users.noreply.github.com"
+      - uses: ./.github/actions/factory-agent
+        with:
+          agent: shepherd
+          args: ${{ github.event.pull_request.number || inputs.pr }}

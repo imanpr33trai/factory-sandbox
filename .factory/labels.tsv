@@ -1,0 +1,30 @@
+# name	color	description (tab separated)
+type:feature	0E8A16	New capability
+type:bug	D73A4A	Something is broken
+type:chore	C5DEF5	Maintenance, refactor, dependencies
+status:ready	0075CA	Specified and buildable by an agent
+status:in-progress	FBCA04	An agent is working on it
+status:in-review	5319E7	Draft or open PR awaiting review
+status:blocked	B60205	Waiting on another issue or system
+status:needs-human	E99695	An agent needs a human decision
+status:stale	CCCCCC	No activity, groomer candidate
+risk:low	BFE5BF	Docs, tests, copy, styling
+risk:medium	FEF2C0	Features and refactors
+risk:high	F9D0C4	Schema, auth, payments, infra, factory config
+review:approved	0E8A16	Reviewer agent approved this PR
+review:changes-requested	D93F0B	Reviewer agent requested changes
+human:approved	1D76DB	A human signed off
+source:spec	BFDADC	Created from a spec by the planner
+source:feedback	BFDADC	Created from user feedback
+source:incident	BFDADC	Created from a production incident
+source:perf	BFDADC	Created from a performance finding
+source:audit	BFDADC	Created by the auditor
+source:verifier	BFDADC	Created by a post-merge or UI verifier
+agent:claude	D4C5F9	Handled by Claude Code
+agent:codex	D4C5F9	Handled by Codex
+agent:opencode	D4C5F9	Handled by OpenCode
+factory:spec	0052CC	Human-approved spec, planner will break it down
+factory:planned	0052CC	Spec already broken into issues
+factory:idea	0052CC	Idea drafted by the digest, awaiting human accept
+factory:processed	EDEDED	Already consumed by the digest
+factory:dashboard	EDEDED	Pinned metrics issue

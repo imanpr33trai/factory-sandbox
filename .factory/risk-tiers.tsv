@@ -1,0 +1,8 @@
+# tier	regex (ERE, matched against changed file paths, first match per file wins)
+high	^(\.github/|\.factory/|\.claude/|\.opencode/|AGENTS\.md|CLAUDE\.md|opencode\.json)
+high	(^|/)(migrations?|db|database|supabase|prisma|terraform|infra|deploy)(/|$)
+high	(auth|payment|billing|stripe|secret|permission|oauth)
+high	(Dockerfile|docker-compose|\.env)
+low	^(docs/|README|CHANGELOG)
+low	\.(md|mdx|txt|snap)$
+low	(\.test\.|\.spec\.|__tests__/|^tests?/)

@@ -1,0 +1,50 @@
+name: factory-verify
+# Post-merge verifier on pushes to the default branch; UI verifier after a successful deployment.
+on:
+  push:
+    branches: [main, master]
+  deployment_status:
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+concurrency:
+  group: factory-verify-${{ github.event_name }}
+  cancel-in-progress: true
+env:
+  GH_TOKEN: ${{ secrets.FACTORY_TOKEN || github.token }}
+  FACTORY_AGENT: ${{ vars.FACTORY_AGENT || 'claude' }}
+  FACTORY_ENABLED: ${{ vars.FACTORY_ENABLED || 'true' }}
+  FACTORY_AUTOMERGE_TIERS: ${{ vars.FACTORY_AUTOMERGE_TIERS || 'low' }}
+  ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+  OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+jobs:
+  merge-verifier:
+    if: vars.FACTORY_ENABLED != 'false' && github.event_name != 'deployment_status'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.FACTORY_TOKEN || github.token }}
+      - uses: ./.github/actions/factory-agent
+        with:
+          agent: verifier
+          args: ${{ github.sha }}
+  ui-verifier:
+    if: vars.FACTORY_ENABLED != 'false' && github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FACTORY_TARGET_URL: ${{ github.event.deployment_status.environment_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.FACTORY_TOKEN || github.token }}
+      - uses: ./.github/actions/factory-agent
+        with:
+          agent: uiverify

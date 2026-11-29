@@ -1,0 +1,16 @@
+name: Bug
+description: Something is broken. The bug fixer picks it up.
+labels: ["type:bug", "status:ready", "source:feedback"]
+body:
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual
+    validations:
+      required: true

@@ -1,0 +1,65 @@
+name: factory-schedule
+# Digest, groomer, perf monitor, auditor, metrics and weekly recap. Adjust cron times to taste.
+on:
+  schedule:
+    - cron: '30 6 * * *'   # digest
+    - cron: '30 7 * * *'   # groomer
+    - cron: '0 */6 * * *'  # perf
+    - cron: '0 2 * * *'    # auditor
+    - cron: '0 8 * * *'    # metrics
+    - cron: '15 8 * * 1'   # weekly recap
+  workflow_dispatch:
+    inputs:
+      agent:
+        description: digest | groomer | perf | auditor | metrics | recap
+        required: true
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  actions: read
+concurrency:
+  group: factory-schedule
+  cancel-in-progress: false
+env:
+  GH_TOKEN: ${{ secrets.FACTORY_TOKEN || github.token }}
+  FACTORY_AGENT: ${{ vars.FACTORY_AGENT || 'claude' }}
+  FACTORY_ENABLED: ${{ vars.FACTORY_ENABLED || 'true' }}
+  FACTORY_AUTOMERGE_TIERS: ${{ vars.FACTORY_AUTOMERGE_TIERS || 'low' }}
+  ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+  OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+jobs:
+  scheduled:
+    if: vars.FACTORY_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.FACTORY_TOKEN || github.token }}
+      - name: Configure git
+        run: |
+          git config user.name "factory-bot"
+          git config user.email "factory-bot@users.noreply.github.com"
+      - id: pick
+        env:
+          KEY: ${{ inputs.agent || github.event.schedule }}
+        run: |
+          args=""
+          case "$KEY" in
+            "30 6 * * *"|digest)   a=digest ;;
+            "30 7 * * *"|groomer)  a=groomer ;;
+            "0 */6 * * *"|perf)    a=perf ;;
+            "0 2 * * *"|auditor)   a=auditor ;;
+            "0 8 * * *"|metrics)   a=metrics ;;
+            "15 8 * * 1"|recap)    a=metrics; args=weekly ;;
+            *) echo "unknown schedule key: $KEY"; exit 1 ;;
+          esac
+          echo "agent=$a" >> "$GITHUB_OUTPUT"
+          echo "args=$args" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/factory-agent
+        with:
+          agent: ${{ steps.pick.outputs.agent }}
+          args: ${{ steps.pick.outputs.args }}

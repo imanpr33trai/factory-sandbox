@@ -1,0 +1,4 @@
+# Human owners for high-risk paths. Replace with your team, then enable "Require review from Code Owners" in branch protection.
+# /.github/   @your-org/maintainers
+# /.factory/  @your-org/maintainers
+# /AGENTS.md  @your-org/maintainers
