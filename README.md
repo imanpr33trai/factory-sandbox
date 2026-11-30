@@ -12,6 +12,18 @@ greet(); // "Hello, world!"
 greet("Ada"); // "Hello, Ada!"
 ```
 
+## Farewell
+
+```js
+const { farewell } = require("./src/farewell.js");
+
+// default name
+farewell(); // "Goodbye, world!"
+
+// custom name
+farewell("Ada"); // "Goodbye, Ada!"
+```
+
 ## Contributing
 
 ### Open an issue
