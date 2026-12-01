@@ -34,8 +34,9 @@ Every run posts a **report comment** on its issue or PR (or the `factory:dashboa
 | Labeled a spec, nothing happened | Is `FACTORY_ENABLED` true, are workflows enabled, does `FACTORY_TOKEN` exist? `gh run list --workflow factory-plan.yml`. Locally: `factory run planner <n>`. |
 | PR waits forever | Probably `needs-human`: medium and high risk need a human approval (`gh pr review <n> --approve`). Widen `FACTORY_AUTOMERGE_TIERS` only after trust is earned. |
 | An agent failed | Read its report comment (log tail included) and `.factory/reports/*.log`. Rate limit (HTTP 429)? wait or switch `FACTORY_MODEL`. |
+| Setup problem, token error or "it fails in CI" | Run `.factory/bin/doctor.sh`: it probes the exact calls the scripts make and prints the fix. A run stuck for hours: `factory next` shows it with the `gh run cancel` command. |
 | Want to pause everything | `gh variable set FACTORY_ENABLED --body false` |
-| Switch engine or model | `gh variable set FACTORY_AGENT --body opencode`; `gh variable set FACTORY_MODEL --body <provider/model>`; check NVIDIA models with `.factory/bin/nim-check.sh <id>` |
+| Switch engine or model | `gh variable set FACTORY_AGENT --body opencode`; `gh variable set FACTORY_MODEL --body <provider/model>`; pick a live NVIDIA model with `.factory/bin/nim-check.sh --pick --write` |
 | Change an agent's behavior | Edit `.factory/agents/<name>.md`, run `.factory/bin/sync-adapters.sh`, open a PR (it is `risk:high`, so a human approves) |
 | Don't know what a stage does | Read `.factory/agents/<name>.md` and `FACTORY.md` |
 

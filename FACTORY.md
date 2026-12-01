@@ -52,35 +52,52 @@ Every run ends with a report (`STATUS: done|noop|blocked|failed`, optional `TARG
 
 ```bash
 gh auth login
-.factory/bin/init.sh claude        # or codex / opencode: labels + repo variables + adapters
+.factory/bin/init.sh claude                 # or: codex | opencode   (idempotent, safe to re-run)
+.factory/bin/init.sh opencode --token-from-gh   # sandbox shortcut: also stores your gh login token as FACTORY_TOKEN
 ```
-Then add repository secrets and edit the placeholders:
+`init.sh` is turnkey. It detects your stack (node, python, go, rust) and fills the Project commands in `AGENTS.md`; scaffolds a workflow named `CI` if you have none; picks a **live** tool-calling model for opencode+NVIDIA (no hardcoded default to go stale); generates the command and subagent adapters; **seeds an empty remote** with an initial commit on `main`; enables squash-merge and branch auto-delete; creates labels and variables; then runs `doctor.sh`. Flags: `--engine`, `--model`, `--token-from-gh`, `--yes`, `--skip-ci`, `--no-seed`. If the remote already has commits it pushes nothing and tells you to commit the kit (workflows only run from the default branch).
+
+What it cannot do for you: create secrets with values only you have.
 
 | Item | Why |
 |---|---|
-| Secret `FACTORY_TOKEN` | A PAT or GitHub App token. PRs and labels created with the default `GITHUB_TOKEN` do **not** trigger other workflows, so the chain would stop after the builder. |
-| Secret `ANTHROPIC_API_KEY` (or `CLAUDE_CODE_OAUTH_TOKEN`) / `OPENAI_API_KEY` | Provider credentials for the chosen engine. |
-| `AGENTS.md` "Project" section | Real install, lint, test, build, smoke commands. |
+| Secret `FACTORY_TOKEN` | A PAT or GitHub App token. PRs and labels created with the default `GITHUB_TOKEN` do **not** trigger other workflows, so the chain would stop after the builder. **Classic PAT:** scopes `repo` + `read:org`. **Fine-grained PAT:** Contents RW, Issues RW, Pull requests RW, Actions R, **Checks R, Commit statuses R**, Metadata R. |
+| Provider secret | `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` (claude), `OPENAI_API_KEY` (codex), `NVIDIA_API_KEY` (opencode + NVIDIA). |
 | `.factory/risk-tiers.tsv`, `.github/CODEOWNERS` | Your sensitive paths and human owners. |
 | Branch protection | Require CI and (for high risk) code-owner review on the default branch. |
 | Variable `FACTORY_ENABLED` | Set to `false` to pause every agent instantly. |
 | Variable `FACTORY_AUTOMERGE_TIERS` | `low` at first. Widen to `low,medium` only after the data justifies it. |
 
+**Token problems are caught early.** `doctor.sh` exercises the exact GitHub calls the scripts make (reads with the same JSON fields, a throwaway-label write, PR checks) and prints the fix for any permission failure; every workflow runs `doctor.sh --ci` first, so a bad token or missing key fails in seconds instead of mid-run. Label changes use the REST API (`labels.sh`) instead of `gh issue/pr edit`, which resolve extra metadata over GraphQL and can demand `read:org` or project scopes.
+
 ## Using NVIDIA NIM (free) instead of Anthropic or OpenAI
 
-Use the **OpenCode** engine: it talks to NVIDIA's OpenAI-compatible endpoint (`https://integrate.api.nvidia.com/v1`) through the `nvidia` provider already defined in `opencode.json`. The key is read from the `NVIDIA_API_KEY` environment variable and never stored in a file.
+Use the **OpenCode** engine: it talks to NVIDIA's OpenAI-compatible endpoint through the `nvidia` provider in `opencode.json`. The key is read from `NVIDIA_API_KEY` and never stored in a file. No model is hardcoded: NIM retires models, so the kit asks the live `/models` listing.
 
 ```bash
 export NVIDIA_API_KEY=nvapi-...                     # key from build.nvidia.com
-.factory/bin/nim-check.sh                           # key works? can the model call tools?
-npm install -g opencode-ai && opencode models nvidia
-.factory/bin/init.sh opencode nvidia/nvidia/llama-3.3-nemotron-super-49b-v1
+npm install -g opencode-ai
+.factory/bin/init.sh opencode --token-from-gh       # picks a working model, writes opencode.json + FACTORY_MODEL
 gh secret set NVIDIA_API_KEY
-gh secret set FACTORY_TOKEN
 ```
-Model strings are `provider/model-id`, so NVIDIA ids that contain a slash look like `nvidia/nvidia/llama-3.3-nemotron-super-49b-v1`. Change the model any time with `gh variable set FACTORY_MODEL --body <string>`.
+- `nim-check.sh --list` shows ranked candidates; `--pick --write` tries them in order (chat, then a tool call) and records the first that works; `nim-check.sh <id>` checks one model. `NIM_PREFER=<regex>` ranks a family first; `NIM_TRY=15` widens the search.
+- Model strings are `provider/model-id`, so ids that contain a slash look like `nvidia/meta/llama-3.3-...`.
+- `doctor.sh` reports a model that is no longer served before any agent runs; re-run `nim-check.sh --pick --write`.
 
-Expect more friction than with frontier models: the free tier is rate limited (community docs report about 40 requests per minute, so verify on build.nvidia.com), and tool-calling quality varies by model. Run `nim-check.sh <model-id>` before adopting any model, keep specs small, keep `FACTORY_AUTOMERGE_TIERS=low`, and treat `needs-human` as normal at first.
+**Rate limits (free tier, community docs report about 40 requests per minute; verify on build.nvidia.com).** Runs now cope: a 429 is retried with backoff (`FACTORY_RETRIES`, default 2, `FACTORY_RETRY_SLEEP`, default 60s times the attempt) and the work resumes on the same branch instead of restarting; if a model keeps failing or has been retired, the next one in `FACTORY_MODEL_FALLBACKS` (comma list) is used. Keep specs small and `FACTORY_AUTOMERGE_TIERS=low`; some `needs-human` and failed runs are normal on the free tier.
+
+## Known failure modes and what handles them
+
+| Symptom | Cause | What the kit does |
+|---|---|---|
+| Workflow fails with missing `read:org` or "Resource not accessible" | token lacks a scope or permission | labels via REST; `doctor.sh` names the exact fix; CI preflight fails in seconds; `init.sh --token-from-gh` for sandboxes |
+| Shepherd stuck on its own check | `gh pr checks` includes the running `factory-ship` job | `merge-pr.sh` ignores `factory-*` checks (`FACTORY_IGNORE_CHECKS`) |
+| Exit 8 and exit 1 treated alike | pending vs failing CI | `merge-pr.sh` exits **6** (running, wait) vs **3** (failing, fix) vs **7** (no CI / unreadable); the shepherd acts on each |
+| A run hangs for hours | a check never finishes | `factory next` flags factory runs older than `FACTORY_STUCK_MIN` (30) with the `gh run cancel` command |
+| Empty repo, wrong default branch | nothing to push to | `init.sh` seeds `main` and sets it as default |
+| Agent will not start: model gone | retired model | picker is dynamic; `doctor.sh` and fallbacks |
+
+Still manual by design: approving medium and high risk PRs (the safety model), and secrets only you hold.
 
 ## Using it locally
 

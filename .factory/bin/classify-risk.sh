@@ -19,7 +19,7 @@ while IFS= read -r f; do
 done <<<"$files"
 [ "${lines:-0}" -gt 600 ] && bump medium
 [ "${lines:-0}" -gt 1500 ] && bump high
-cur="$(gh pr view "$pr" --json labels -q '[.labels[].name | select(startswith("risk:") and . != "risk:'"$tier"'")] | join(",")')"
-args=(--add-label "risk:$tier"); [ -n "$cur" ] && args+=(--remove-label "$cur")
-run gh pr edit "$pr" "${args[@]}"
+cur="$("$BIN/labels.sh" list "$pr" | grep '^risk:' | grep -vx "risk:$tier" | paste -sd, - || true)"
+[ -z "$cur" ] || "$BIN/labels.sh" rm "$pr" "$cur"
+"$BIN/labels.sh" add "$pr" "risk:$tier"
 echo "$tier"

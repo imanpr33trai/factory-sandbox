@@ -20,6 +20,7 @@ env:
   OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
   NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
   FACTORY_MODEL: ${{ vars.FACTORY_MODEL }}
+  FACTORY_HAS_TOKEN: ${{ secrets.FACTORY_TOKEN != '' }}
 jobs:
   review:
     if: vars.FACTORY_ENABLED != 'false' && startsWith(github.head_ref, 'factory/') && github.event.pull_request.head.repo.full_name == github.repository

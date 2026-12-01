@@ -32,6 +32,7 @@ env:
   OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
   NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
   FACTORY_MODEL: ${{ vars.FACTORY_MODEL }}
+  FACTORY_HAS_TOKEN: ${{ secrets.FACTORY_TOKEN != '' }}
 jobs:
   ship:
     if: >-

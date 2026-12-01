@@ -35,6 +35,12 @@ Every agent run ends with a report: line 1 `STATUS: done|noop|blocked|failed`, o
 ## When the user asks "what now?" or "how do I use this?"
 Read `.claude/skills/factory-guide/SKILL.md`, run `.factory/bin/next-action.sh`, and answer from its output. Offer the next step; do not run agents or change GitHub without a yes.
 
+## merge-pr.sh exit codes
+0 merged, 1 not open, 3 CI failing (fix it), 4 reviewer has not approved, 5 human approval required, 6 CI still running (wait, not an error), 7 no CI checks or unreadable. Checks from `factory-*` workflows are ignored so the shepherd never waits for itself.
+
+## Troubleshooting
+Run `.factory/bin/doctor.sh`: it exercises the exact GitHub calls the scripts make and reports token, permission, CI, secret and model problems with the fix. Change labels with `.factory/bin/labels.sh` (REST) rather than `gh issue edit` / `gh pr edit`, which can demand extra token scopes.
+
 ## Scripts (.factory/bin)
-`next-issue.sh` `claim-issue.sh` `set-status.sh` `branch.sh` `pr-draft.sh` `classify-risk.sh` `merge-pr.sh`
+`next-issue.sh` `claim-issue.sh` `set-status.sh` `labels.sh` `branch.sh` `pr-draft.sh` `classify-risk.sh` `merge-pr.sh`
 `factory-issue.sh` `metrics.sh` `rollback.sh` `run-agent.sh` (runs in herdr, tmux or the current terminal via `mux.sh`) `report.sh` `next-action.sh` `factory`. Set `FACTORY_DRY_RUN=1` to preview mutations.

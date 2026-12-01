@@ -49,14 +49,14 @@ done < "$FACTORY_DIR/labels.tsv"
 [ "$missing" -gt 0 ] && add 0 labels "$missing factory labels are missing." ".factory/bin/bootstrap-labels.sh"
 [ "$enabled" = false ] && add 0 paused "The factory is paused (FACTORY_ENABLED=false). No agent will run." "gh variable set FACTORY_ENABLED --body true"
 [ -z "$(var FACTORY_AGENT)" ] && add 0 vars "Repo variables are not set up (engine, auto-merge tiers)." ".factory/bin/init.sh $engine"
-secrets="$(try gh secret list --json name -q '.[].name')"
-grep -qx FACTORY_TOKEN <<<"$secrets" || add 0 token "Secret FACTORY_TOKEN is missing, so agent-created PRs will not trigger the next workflow." "gh secret set FACTORY_TOKEN"
+have_secrets="$(try gh secret list --json name -q '.[].name')"
+grep -qx FACTORY_TOKEN <<<"$have_secrets" || add 0 token "Secret FACTORY_TOKEN is missing, so agent-created PRs will not trigger the next workflow." "gh secret set FACTORY_TOKEN"
 case "$engine" in
   claude) any="ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN" ;;
   codex) any="OPENAI_API_KEY" ;;
   *) any="NVIDIA_API_KEY ANTHROPIC_API_KEY OPENAI_API_KEY" ;;
 esac
-found=0; for s in $any; do grep -qx "$s" <<<"$secrets" && found=1; done
+found=0; for s in $any; do grep -qx "$s" <<<"$have_secrets" && found=1; done
 [ "$found" = 0 ] && add 0 provider "No provider key secret for engine '$engine' (need one of: $any)." "gh secret set ${any%% *}"
 wfs="$(try gh workflow list --json name -q '.[].name')"
 grep -qx CI <<<"$wfs" || add 0 ci "No workflow named CI. merge-pr.sh refuses to merge without passing checks." "see FACTORY.md: add a CI workflow that runs lint and tests"
@@ -92,7 +92,7 @@ if [ "$c" -gt 0 ]; then
   else add 2 blocked "$c ready issue(s) are all waiting on a dependency (Depends on #N)." "gh issue list --label status:ready"; fi
 fi
 
-fprs="$(jq -c '[.[] | select(.headRefName|startswith("factory/")) | select(any(.labels[]?; .name=="status:needs-human")|not)]' <<<"$prs")"
+fprs="$(jq -c '[.[] | select((.headRefName // "")|startswith("factory/")) | select(any(.labels[]?; .name=="status:needs-human")|not)]' <<<"$prs")"
 unrev="$(jq -c '[.[] | select((any(.labels[]?; .name=="review:approved" or .name=="review:changes-requested"))|not)]' <<<"$fprs")"; c="$(jq length <<<"$unrev")"
 [ "$c" -gt 0 ] && add 2 review "$c factory PR(s) have no review verdict yet: $(nums <<<"$unrev")." ".factory/bin/run-agent.sh reviewer $(jq -r '.[0].number' <<<"$unrev")"
 chg="$(by_label review:changes-requested "$fprs")"; c="$(jq length <<<"$chg")"
@@ -101,12 +101,18 @@ appr="$(jq -c --arg t ",$tiers," "$TIER"' [.[] | select(any(.labels[]?; .name=="
 [ "$c" -gt 0 ] && add 2 merge "$c approved PR(s) may be ready to merge once CI is green: $(nums <<<"$appr")." ".factory/bin/run-agent.sh shepherd $(jq -r '.[0].number' <<<"$appr")"
 
 runs="$(try gh run list --status failure --limit 15 --json workflowName,createdAt,url)"; runs="${runs:-[]}"
-bad="$(jq -c '[.[] | select((.workflowName|startswith("factory-")) and ((.createdAt|fromdateiso8601) > (now-86400)))]' <<<"$runs" 2>/dev/null || echo '[]')"; c="$(jq length <<<"$bad" 2>/dev/null || echo 0)"
+bad="$(jq -c '[.[] | select(((.workflowName // "")|startswith("factory-")) and ((.createdAt|fromdateiso8601) > (now-86400)))]' <<<"$runs" 2>/dev/null || echo '[]')"; c="$(jq length <<<"$bad" 2>/dev/null || echo 0)"
 [ "$c" -gt 0 ] && add 2 failed-runs "$c factory workflow run(s) failed in the last 24h. Each agent run posts a report comment with its log tail." "gh run view --log-failed $(jq -r '.[0].url' <<<"$bad")"
+
+stuck_min="${FACTORY_STUCK_MIN:-30}"
+live="$(try gh run list --status in_progress --limit 20 --json workflowName,createdAt,url,databaseId)"; live="${live:-[]}"
+stuck="$(jq -c --argjson m "$stuck_min" '[.[] | select(((.workflowName // "")|startswith("factory-")) and ((.createdAt|fromdateiso8601) < (now - ($m*60))))]' <<<"$live" 2>/dev/null || echo '[]')"; c="$(jq length <<<"$stuck" 2>/dev/null || echo 0)"
+[ "$c" -gt 0 ] && add 1 stuck-runs "$c factory run(s) have been running over $stuck_min min and look stuck (often waiting on a check). Cancel, then re-run." "gh run cancel $(jq -r '.[0].databaseId' <<<"$stuck")"
 
 if ! has_prio 1 && ! has_prio 2; then
   add 3 idle "Nothing is waiting. To start work, describe an outcome as a spec and label it factory:spec." "gh issue create --title 'Spec: <outcome>' --body-file spec.md --label factory:spec"
 fi
+has_prio 0 && add 4 doctor "Deep check of tokens, permissions, CI and model: it exercises the exact calls the scripts make." ".factory/bin/doctor.sh"
 if [ -z "${CI:-}" ] && ! command -v herdr >/dev/null 2>&1 && ! command -v tmux >/dev/null 2>&1; then
   add 4 mux "Install herdr or tmux to watch agents run live; each run gets its own pane or window." "https://herdr.dev  or  brew install tmux"
 fi

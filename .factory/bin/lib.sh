@@ -20,13 +20,13 @@ default_branch() { gh repo view --json defaultBranchRef -q .defaultBranchRef.nam
 slug() { tr '[:upper:]' '[:lower:]' <<<"$1" | sed -E 's/[^a-z0-9]+/-/g;s/^-+|-+$//g' | cut -c1-40; }
 # Strip secrets from text on stdin (token shapes plus the exact values of known secret env vars).
 redact() {
-  local line s v secrets=()
+  local line s v redact_list=()
   for v in NVIDIA_API_KEY ANTHROPIC_API_KEY OPENAI_API_KEY GH_TOKEN GITHUB_TOKEN CLAUDE_CODE_OAUTH_TOKEN FACTORY_TOKEN; do
-    s="${!v:-}"; [ "${#s}" -ge 8 ] && secrets+=("$s")
+    s="${!v:-}"; [ "${#s}" -ge 8 ] && redact_list+=("$s")
   done
   sed -E 's/nvapi-[A-Za-z0-9_-]{8,}/[REDACTED]/g; s/gh[pousr]_[A-Za-z0-9]{20,}/[REDACTED]/g; s/github_pat_[A-Za-z0-9_]{20,}/[REDACTED]/g; s/sk-[A-Za-z0-9_-]{20,}/[REDACTED]/g; s/AKIA[0-9A-Z]{16}/[REDACTED]/g; s/(Bearer )[A-Za-z0-9._~+\/=-]{20,}/\1[REDACTED]/g' |
   while IFS= read -r line || [ -n "$line" ]; do
-    for s in ${secrets[@]+"${secrets[@]}"}; do line="${line//"$s"/[REDACTED]}"; done
+    for s in ${redact_list[@]+"${redact_list[@]}"}; do line="${line//"$s"/[REDACTED]}"; done
     printf '%s\n' "$line"
   done
 }

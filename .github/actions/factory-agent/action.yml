@@ -23,6 +23,11 @@ runs:
           opencode) npm install -g opencode-ai ;;
           *) echo "unknown FACTORY_AGENT"; exit 1 ;;
         esac
+    - name: Preflight (token, permissions, credentials, model)
+      shell: bash
+      run: |
+        chmod +x .factory/bin/*.sh
+        .factory/bin/doctor.sh --ci
     - name: Run agent
       shell: bash
       env:
