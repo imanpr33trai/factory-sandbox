@@ -24,6 +24,18 @@ farewell(); // "Goodbye, world!"
 farewell("Ada"); // "Goodbye, Ada!"
 ```
 
+## Goodbye
+
+```js
+const { goodbye } = require("./src/goodbye.js");
+
+// default name
+goodbye(); // "Bye, world!"
+
+// custom name
+goodbye("Ada"); // "Bye, Ada!"
+```
+
 ## Contributing
 
 ### Open an issue
