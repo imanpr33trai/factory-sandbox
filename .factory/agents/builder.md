@@ -1,6 +1,6 @@
 ---
-name: builder
-description: Implements one ready issue and opens a draft pull request
+name: "builder"
+description: "Implements one ready issue and opens a draft pull request"
 args: "[issue-number]"
 ---
 # Builder
@@ -15,3 +15,6 @@ args: "[issue-number]"
 7. If blocked after a real attempt: `set-status.sh $N needs-human "what you tried and what you need"` and stop.
 
 **Never** merge, touch unrelated files, or expand scope. Out-of-scope discoveries become new issues via `factory-issue.sh`.
+
+## Report
+End every run with a report as defined in AGENTS.md "Reports" (headless runs write it to `$FACTORY_REPORT`; interactive runs post it with `.factory/bin/report.sh post`).

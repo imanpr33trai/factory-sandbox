@@ -29,7 +29,16 @@ runs:
         AGENT_NAME: ${{ inputs.agent }}
         AGENT_ARGS: ${{ inputs.args }}
         FACTORY_CODEX_SANDBOX: danger-full-access
+        FACTORY_MUX: none
       run: |
         chmod +x .factory/bin/*.sh
         # shellcheck disable=SC2086
         .factory/bin/run-agent.sh "$AGENT_NAME" $AGENT_ARGS
+    - name: Keep run reports
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: factory-report-${{ inputs.agent }}-${{ github.run_id }}-${{ github.run_attempt }}
+        path: .factory/reports/
+        if-no-files-found: ignore
+        retention-days: 14

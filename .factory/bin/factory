@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Friendly entry point.   factory next [--json] | run <agent> [args] | attach | reports [n]
+set -euo pipefail
+BIN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+case "${1:-help}" in
+  next|now|what) shift; exec "$BIN/next-action.sh" "$@" ;;
+  run) shift; exec "$BIN/run-agent.sh" "$@" ;;
+  attach)
+    if command -v herdr >/dev/null 2>&1 && herdr workspace list >/dev/null 2>&1; then exec herdr
+    elif command -v tmux >/dev/null 2>&1; then exec tmux attach -t "${FACTORY_TMUX_SESSION:-factory}"
+    else echo "No herdr server or tmux found; runs happen in the current terminal." >&2; exit 1; fi ;;
+  reports) ls -1t "$BIN/../reports/"*.md 2>/dev/null | head -n "${2:-10}" || true ;;
+  *) cat <<'H'
+factory next [--json]      what now? the next best actions, with exact commands
+factory run <agent> [n]    run one agent (planner builder fixer reviewer shepherd verifier uiverify incident perf digest groomer metrics auditor guide)
+factory attach             watch agent runs live (herdr, else tmux)
+factory reports [n]        latest local run reports
+H
+  ;;
+esac

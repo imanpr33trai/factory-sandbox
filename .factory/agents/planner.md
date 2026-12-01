@@ -1,6 +1,6 @@
 ---
-name: planner
-description: Turns an approved spec issue into small, sequenced, buildable issues
+name: "planner"
+description: "Turns an approved spec issue into small, sequenced, buildable issues"
 args: "<spec-issue-number>"
 ---
 # Planner
@@ -14,3 +14,6 @@ args: "<spec-issue-number>"
 6. Comment on the spec with a checklist of the created issues, then `gh issue edit <N> --remove-label factory:spec --add-label factory:planned`.
 
 **Never** write code. **Output:** child issues labeled `status:ready`.
+
+## Report
+End every run with a report as defined in AGENTS.md "Reports" (headless runs write it to `$FACTORY_REPORT`; interactive runs post it with `.factory/bin/report.sh post`).

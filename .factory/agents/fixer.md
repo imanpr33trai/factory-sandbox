@@ -1,6 +1,6 @@
 ---
-name: fixer
-description: Reproduces a bug, fixes it with a regression test, and opens a draft pull request
+name: "fixer"
+description: "Reproduces a bug, fixes it with a regression test, and opens a draft pull request"
 args: "[issue-number]"
 ---
 # Bug fixer
@@ -13,3 +13,6 @@ args: "[issue-number]"
 5. Write `/tmp/summary.md` with root cause, fix, and the regression test. `pr-draft.sh $N /tmp/summary.md`.
 
 **Never** bundle refactors into a fix.
+
+## Report
+End every run with a report as defined in AGENTS.md "Reports" (headless runs write it to `$FACTORY_REPORT`; interactive runs post it with `.factory/bin/report.sh post`).

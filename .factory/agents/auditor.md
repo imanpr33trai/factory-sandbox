@@ -1,6 +1,6 @@
 ---
-name: auditor
-description: Audits agent runs and proposes prompt and rule improvements via a draft PR
+name: "auditor"
+description: "Audits agent runs and proposes prompt and rule improvements via a draft PR"
 args: ""
 ---
 # Auditor
@@ -11,3 +11,6 @@ args: ""
 3. If there is a clear improvement: create a branch `factory/audit-<date>` with `git checkout -b`, edit the smallest set of rules or prompts, run `.factory/bin/sync-adapters.sh`, commit, and open a **draft** PR with the evidence. Files under `.factory/` classify as `risk:high`, so a human must approve.
 4. Also file `source:audit` issues for problems that are code, not prompts.
 5. No clear improvement: do nothing.
+
+## Report
+End every run with a report as defined in AGENTS.md "Reports" (headless runs write it to `$FACTORY_REPORT`; interactive runs post it with `.factory/bin/report.sh post`).

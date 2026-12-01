@@ -27,6 +27,14 @@ Agent prompts live in `.factory/agents/<name>.md`; GitHub side effects go throug
 - `FACTORY_AUTOMERGE_TIERS` (default `low`) lists tiers agents may merge. Other tiers need a human GitHub approval.
 - Sources: `source:spec|feedback|incident|perf|audit|verifier` record where an issue came from.
 
+## Reports
+Every agent run ends with a report: line 1 `STATUS: done|noop|blocked|failed`, optional `TARGET: #N` and `PR: #M`, then sections Summary, What I did, Evidence, Decisions and assumptions, Needs human, Next. Never put secrets in it.
+- Headless runs (`run-agent.sh`, workflows) write it to `$FACTORY_REPORT`. The runner redacts secrets and posts it as a comment on the issue or PR (or the dashboard issue); a copy stays in `.factory/reports/`.
+- Interactive sessions and native subagents write it to a temp file and run `.factory/bin/report.sh post <agent> <file> [issue-or-pr]`.
+
+## When the user asks "what now?" or "how do I use this?"
+Read `.claude/skills/factory-guide/SKILL.md`, run `.factory/bin/next-action.sh`, and answer from its output. Offer the next step; do not run agents or change GitHub without a yes.
+
 ## Scripts (.factory/bin)
 `next-issue.sh` `claim-issue.sh` `set-status.sh` `branch.sh` `pr-draft.sh` `classify-risk.sh` `merge-pr.sh`
-`factory-issue.sh` `metrics.sh` `rollback.sh` `run-agent.sh`. Set `FACTORY_DRY_RUN=1` to preview mutations.
+`factory-issue.sh` `metrics.sh` `rollback.sh` `run-agent.sh` (runs in herdr, tmux or the current terminal via `mux.sh`) `report.sh` `next-action.sh` `factory`. Set `FACTORY_DRY_RUN=1` to preview mutations.

@@ -17,4 +17,5 @@ cat >&2 <<MSG
   2. Provider secret       : ANTHROPIC_API_KEY (claude), OPENAI_API_KEY (codex) or NVIDIA_API_KEY (opencode + NVIDIA NIM).
   3. Edit AGENTS.md        : fill in install, lint, test, build and smoke commands.
   4. Edit risk-tiers.tsv   : match your repo's sensitive paths.
+  5. Ask the factory       : .factory/bin/factory next   (or ask your agent: "what now?")
 MSG

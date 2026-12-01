@@ -27,6 +27,27 @@ Works with **Claude Code**, **Codex** and **OpenCode**: one set of prompts, thre
 5. `factory-verify` smoke-tests the merge and the deployment, filing `source:verifier` bugs. `factory-incident` handles alerts. Scheduled agents digest feedback, groom the backlog, watch perf, publish metrics, and audit the agents.
 6. Feedback loop: incident, verifier, perf and audit issues feed the digest and the fixer. The auditor proposes prompt changes as a draft PR that a human must approve.
 
+## Where agents run: herdr, tmux, or the current terminal
+
+`run-agent.sh` never opens a second hidden session. Each run gets its own pane or window so you can watch it, and the runner waits for it to finish:
+
+1. **herdr** if a herdr server is reachable (keep `herdr` open in another terminal). One workspace per repo, one tab per run.
+2. otherwise **tmux** (session `factory`, one window per run; `tmux attach -t factory`).
+3. otherwise the **current terminal** (plain headless run). CI always uses this.
+
+Force a backend with `FACTORY_MUX=herdr|tmux|none`. If a multiplexer is present but its setup fails, the runner falls back to the next one and says so. Open the live view any time with `.factory/bin/factory attach`. Panes inherit the multiplexer's environment, not yours, so the runner writes a private, self-deleting job script that carries the credentials the run needs.
+
+The herdr integration follows the documented CLI (`workspace`, `tab create`, `pane run`); herdr's CLI changes between versions, so if a call fails the runner falls back instead of stopping. Interactive sessions can also use the **native subagents** generated into `.claude/agents/factory-<agent>.md` and `.opencode/agents/factory-<agent>.md` (reviewer is read-only).
+
+## Reports
+
+Every run ends with a report (`STATUS: done|noop|blocked|failed`, optional `TARGET: #N` and `PR: #M`, then Summary, What I did, Evidence, Decisions and assumptions, Needs human, Next). The runner redacts secrets, **posts it as a comment on the issue and PR** (or the `factory:dashboard` issue when the run has no target), and keeps a copy in `.factory/reports/` with the log. `noop` runs are not posted. A run that crashes or writes no report still gets a comment with its exit code and log tail. In CI the reports are also uploaded as workflow artifacts. Interactive sessions post with `.factory/bin/report.sh post <agent> <file> [issue-or-pr]`.
+
+## Ask the factory: "what now?"
+
+- `.factory/bin/factory next` (or `next-action.sh`, add `--json`) reads live GitHub state and prints what to do next, in order: setup gaps, items waiting for you, work the factory can start, or idle. Read-only.
+- The **factory-guide skill** (`.claude/skills/factory-guide/SKILL.md`, read by Claude Code and OpenCode; Codex is pointed to it from `AGENTS.md`) answers "what now?", "how do I use this?" and "why is this stuck?" using that script. `/factory-guide` runs the same thing as a command.
+
 ## Setup
 
 ```bash
@@ -64,12 +85,13 @@ Expect more friction than with frontier models: the free tier is rate limited (c
 ## Using it locally
 
 ```bash
-# any engine, same prompts
+# any engine, same prompts (runs in herdr/tmux when available)
 FACTORY_AGENT=claude   .factory/bin/run-agent.sh builder 12
 FACTORY_AGENT=codex    .factory/bin/run-agent.sh builder 12
 FACTORY_AGENT=opencode .factory/bin/run-agent.sh builder 12
 FACTORY_DRY_RUN=1 .factory/bin/run-agent.sh planner 3   # preview mutations
 ```
+- **Anywhere:** `.factory/bin/factory next` tells you what to do; `factory run builder 12`; `factory attach` to watch.
 - **Claude Code:** `/factory-builder 12`, `/factory-planner 3`, `/factory-reviewer 45` (commands in `.claude/commands`).
 - **OpenCode:** same names from `.opencode/commands`.
 - **Codex:** reads `AGENTS.md`; ask `Follow .factory/agents/builder.md for issue 12`, or use `run-agent.sh`.
