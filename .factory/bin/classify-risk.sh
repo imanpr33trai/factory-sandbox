@@ -7,7 +7,12 @@ rank() { case "$1" in low) echo 0;; medium) echo 1;; *) echo 2;; esac; }
 tier=low
 bump() { if [ "$(rank "$1")" -gt "$(rank "$tier")" ]; then tier="$1"; fi; }
 files="$(gh pr diff "$pr" --name-only)"
-lines="$(gh pr view "$pr" --json additions,deletions -q '.additions + .deletions')"
+remote="$(git remote get-url origin)"
+remote="${remote%.git}"
+repo="${remote##*/}"
+owner="${remote%/*}"
+owner="${owner##*/}"
+lines="$(gh api "repos/$owner/$repo/pulls/$pr" --jq '.additions + .deletions')"
 while IFS= read -r f; do
   [ -z "$f" ] && continue
   t=medium
